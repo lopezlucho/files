@@ -130,7 +130,7 @@ which lsblk blkid mount umount
 Luego crea el archivo de reglas `/etc/sudoers.d/cloud-files-usb`:
 ```bash
 sudo tee /etc/sudoers.d/cloud-files-usb > /dev/null << 'EOF'
-www-data ALL=(ALL) NOPASSWD: /usr/bin/lsblk, /usr/sbin/blkid, /usr/bin/mount, /usr/bin/umount
+www-data ALL=(ALL) NOPASSWD: /usr/bin/mount, /usr/bin/umount, /usr/sbin/blkid, /usr/bin/lsblk, /usr/bin/udisksctl
 EOF
 
 sudo chmod 0440 /etc/sudoers.d/cloud-files-usb
