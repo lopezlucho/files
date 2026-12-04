@@ -96,3 +96,45 @@ files/
 - **Usuario:** `admin`
 - **Contraseña:** `admin`
 *(Puedes cambiar tu contraseña en cualquier momento desde el menú superior derecho).*
+
+    ---
+
+    ## 🔌 Requisitos del Sistema para Soporte USB (Linux / Debian / Ubuntu)
+
+    Para que el servidor web (usuario `www-data` en Apache/PHP) pueda detectar, montar y desmontar unidades USB externas desde la interfaz web, es necesario configurar los siguientes requisitos en el servidor:
+
+    ### 1. Instalar soporte de sistemas de archivos y utilidades
+    ```bash
+    sudo apt-get update
+    sudo apt-get install -y util-linux ntfs-3g exfatprogs dosfstools
+    ```
+    * **`util-linux`**: provee `lsblk`, `blkid`, `mount`, `umount` y `mountpoint`.
+    * **`ntfs-3g`**: lectura y escritura en particiones NTFS.
+    * **`exfatprogs`**: soporte para unidades exFAT.
+    * **`dosfstools`**: soporte para unidades FAT32 / vFAT.
+
+    ### 2. Crear y asignar el punto de montaje (`/media/usb`)
+    Debe coincidir con la constante `USB_MOUNT_PATH` definida en `config/config.php`:
+    ```bash
+    sudo mkdir -p /media/usb
+    sudo chown www-data:www-data /media/usb
+    sudo chmod 0775 /media/usb
+    ```
+
+    ### 3. Configurar permisos `sudo` sin contraseña para `www-data`
+    La clase `src/UsbManager.php` invoca los binarios del sistema con sus rutas absolutas mediante `sudo`. Verifica primero sus rutas en tu distribución con:
+    ```bash
+    which lsblk blkid mount umount
+    ```
+
+    Luego crea el archivo de reglas `/etc/sudoers.d/cloud-files-usb`:
+    ```bash
+    sudo tee /etc/sudoers.d/cloud-files-usb > /dev/null << 'EOF'
+    www-data ALL=(ALL) NOPASSWD: /usr/bin/lsblk, /usr/sbin/blkid, /usr/bin/mount, /usr/bin/umount
+    EOF
+
+    sudo chmod 0440 /etc/sudoers.d/cloud-files-usb
+    sudo visudo -cf /etc/sudoers.d/cloud-files-usb
+    ```
+    *(Debe devolver `parsed OK`. Sin esta regla, `lsblk` devolverá una lista vacía y no se detectarán discos USB en la aplicación).*
+
