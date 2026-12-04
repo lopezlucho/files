@@ -37,4 +37,4 @@ CREATE TABLE IF NOT EXISTS activity_logs (
 
 -- Insert default admin if not exists (username: admin, password: admin)
 INSERT IGNORE INTO users (id, username, password, name, role) 
-VALUES (1, 'admin', '$2y$10$8v5pA0m4qM4bN2p4yZ9gTeR2lX1tW8uK6sP3jL5aD7fH9jK1mN3p.', 'Administrador', 'admin');
+VALUES (1, 'admin', '$2y$10$5rJ5U0l0x3HkKJLjn9JDFeQ8Ig5qPaNVwYBnV5dwqWITPAi49GuLO', 'Administrador', 'admin');
