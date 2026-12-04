@@ -138,3 +138,46 @@ sudo visudo -cf /etc/sudoers.d/cloud-files-usb
 ```
 *(Debe devolver `parsed OK`. Sin esta regla, `lsblk` devolverá una lista vacía y no se detectarán discos USB en la aplicación).*
 
+---
+
+## 📦 Requisitos del Servidor para Subida de Archivos Grandes (hasta 4 GB)
+
+Por defecto, la interfaz web (*Dropzone* en `public/js/app.js`) permite subir archivos de hasta **4 GB** (`maxFilesize: 4096`) con un tiempo máximo de **1 hora** (`timeout: 3600000`). Sin embargo, Apache y PHP traen límites mucho
+menores por defecto (`2M` / `8M` / `1 GB`), por lo que es necesario ajustarlos en el servidor:
+
+### 1. Configurar límites en PHP (Apache / PHP-FPM)
+Crea un archivo de configuración dedicada (ajusta `7.4` a tu versión de PHP o `fpm` si usas PHP-FPM):
+
+```bash
+sudo tee /etc/php/7.4/apache2/conf.d/99-cloud-files.ini > /dev/null << 'EOF'
+upload_max_filesize = 4096M
+post_max_size = 4200M
+max_execution_time = 3600
+max_input_time = 3600
+memory_limit = 512M
+EOF
+```
+* **`post_max_size`**: debe ser ligeramente superior a `upload_max_filesize` para incluir los encabezados `multipart/form-data`.
+* **`max_input_time`**: controla el tiempo máximo permitido para recibir el archivo por red antes de iniciar el script PHP (con `60` s por defecto, archivos grandes se cortan a mitad de subida).
+* **Espacio temporal (`/tmp`)**: PHP almacena temporalmente el archivo recibido en `upload_tmp_dir` (`/tmp` por defecto) antes de moverlo a `STORAGE_PATH`. Si `/tmp` está montado en RAM (`tmpfs`) o en una partición pequeña, define
+`upload_tmp_dir = /ruta/con/espacio` en ese mismo archivo `.ini`.
+
+### 2. Desactivar el límite de cuerpo HTTP en Apache (Apache 2.4.54+)
+Las versiones recientes de Apache 2.4 limitan `LimitRequestBody` a **1 GB** por defecto. Para permitir hasta 4 GB, incluye `LimitRequestBody 0` en el bloque `<Directory>` del sitio (por ejemplo en
+`/etc/apache2/conf-available/cloud-files.conf`):
+
+```apache
+<Directory /var/www/html/files>
+    Options Indexes FollowSymLinks
+    AllowOverride All
+    Require all granted
+    LimitRequestBody 0
+</Directory>
+```
+
+### 3. Validar y reiniciar Apache
+```bash
+sudo apache2ctl -t
+sudo systemctl restart apache2
+```
+*(Si utilizas **Nginx**, deberás añadir `client_max_body_size 4200M;` en tu bloque `server` o `location` y ajustar `fastcgi_read_timeout 3600;`).*
